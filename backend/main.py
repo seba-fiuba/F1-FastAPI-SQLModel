@@ -3,7 +3,7 @@ from sqlmodel import Session, select
 
 # Importamos lo que construimos en los otros archivos
 from database import get_session
-from models import Driver
+from models import Drivers, Circuits, Constructors
 
 app = FastAPI()
 
@@ -16,10 +16,25 @@ def read_root():
 # Nuevo endpoint para obtener todos los pilotos
 @app.get("/pilotos/")
 def obtener_pilotos(session: Session = Depends(get_session)):
-    # select(Driver) es el equivalente en SQLModel a hacer "SELECT * FROM driver"
-    statement = select(Driver)
 
-    # Ejecutamos la consulta y pedimos todos los resultados (.all())
+    statement = select(Drivers)
+
     pilotos = session.exec(statement).all()
 
     return pilotos
+
+
+@app.get("/circuitos")
+def obtener_circuitos(session: Session = Depends(get_session)):
+
+    statement = select(Circuits)
+
+    circuitos = session.exec(statement).all()
+    return circuitos
+
+
+@app.get("/constructores")
+def obtener_constructores(session: Session = Depends(get_session)):
+    statement = select(Constructors)
+    constructores = session.exec(statement).all()
+    return constructores
