@@ -1,7 +1,7 @@
 import httpx
-from sqlmodel import Session
+from sqlmodel import Session, select
 from database import engine
-from models import Drivers, Circuits, Constructors
+from models import Drivers, Circuits, Constructors, Races
 
 
 def fetch_and_seed_drivers():
@@ -93,7 +93,42 @@ def fetch_and_seed_constructors():
         print("Constructores guardados correctamente!")
 
 
+def fetch_and_seed_race():
+    url = "https://api.jolpi.ca/ergast/f1/2026/races.json"
+    print("COnsultando API de carreras")
+
+    with httpx.Client() as client:
+        response = client.get(url)
+        response.raise_for_status()
+        data = response.json()
+
+    race_data = data["MRData"]["RaceTable"]["Races"]
+
+    with Session(engine) as session:
+        print(f"Se encontraron {len(race_data)} carreras. Guardando en DB...")
+
+        for r in race_data:
+            api_circuit_ref = r["Circuit"]["circuitId"]
+            statement = select(Circuits).where(Circuits.circuit_ref == api_circuit_ref)
+            circuit_db = session.exec(statement).first()
+
+            if circuit_db:
+                new_race = Races(
+                    season=int(r["season"]),
+                    round=int(r["round"]),
+                    name=r["raceName"],
+                    date=r["date"],
+                    circuit_id=circuit_db.id,
+                )
+                session.add(new_race)
+            else:
+                print(f"Aviso: No se encontró el circuito {api_circuit_ref} en la DB")
+        session.commit()
+        print("Carreras guardadas correctamente")
+
+
 if __name__ == "__main__":
     fetch_and_seed_drivers()
     fetch_and_seed_circuits()
     fetch_and_seed_constructors()
+    fetch_and_seed_race()
