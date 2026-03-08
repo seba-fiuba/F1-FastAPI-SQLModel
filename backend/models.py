@@ -29,3 +29,11 @@ class Constructors(SQLModel, table=True):
     name: str
     nationality: str
     url: str
+
+
+class Races(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    season: int
+    round: int
+    name: str
+    circuit_id: int = Field(foreign_key="circuits.id")
